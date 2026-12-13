@@ -1,0 +1,40 @@
+name: Daily PhD Opportunity Scout
+
+on:
+  schedule:
+    # Runs every day at 04:00 UTC (07:00 AM EAT)
+    - cron: '0 4 * * *'
+  workflow_dispatch: # Allows manual test runs anytime
+
+permissions:
+  contents: write
+
+jobs:
+  scout:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run opportunity agent
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GMAIL_ADDRESS: ${{ secrets.GMAIL_ADDRESS }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+        run: python agent.py
+
+      - name: Save seen URLs memory
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add seen_opportunities.json || true
+          git commit -m "Update seen opportunities" || exit 0
+          git push
